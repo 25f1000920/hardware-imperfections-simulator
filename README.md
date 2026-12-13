@@ -17,9 +17,12 @@ hardware-imperfections-simulator/
     README.md
     requirements.txt
     .gitignore
+    pytest.ini    lets `pytest` find `src` from the repo root
     src/          source modules (see docs/architecture.md)
+    experiments/  runnable experiment scripts (common_checks.py)
     tests/        unit tests
     notebooks/    execution and plots only, no duplicated source code
+    results/      generated figures and tables (git-ignored)
     docs/         architecture.md, team_responsibilities.md
 ```
 
@@ -56,18 +59,44 @@ pip install -r requirements.txt
 
 ## 4. Run the simulator
 
-Run from the repository root (once `src/simulation.py` has been merged):
+All commands from the repository root.
+
+Quick sweep (all modulations, every 5 dB, ideal hardware):
 
 ```
 python -m src.simulation
 ```
 
-Or open `notebooks/common_pipeline_tests.ipynb` for plots and the four required checks.
+The four required checks, with figures and tables in `results/common_checks/`:
+
+```
+python -m experiments.common_checks
+python -m experiments.common_checks --symbols 200000 --seed 1
+```
+
+Or open `notebooks/common_pipeline_tests.ipynb`.
+
+Your own experiment:
+
+```python
+import numpy as np
+from src.config import SimConfig, generic_tx
+from src.simulation import run_snr_sweep, run_simulation
+
+cfg = SimConfig(num_symbols=100_000, seed=2026, tx_impairment=generic_tx(0.08))
+res = run_snr_sweep(cfg, "16QAM", verbose=True)
+res["snr_db"], res["ber"], res["evm"], res["sndr_db"], res["rate"]
+
+one = run_simulation(cfg, "QPSK", np.inf)
+cfg_blocks = cfg.with_updates(block_length=16)
+```
+
+`snr_db=np.inf` gives a noise-free point. `block_length=N` turns on pilots and per-position metrics.
 
 ## 5. Run tests
 
 ```
-pytest tests/
+pytest
 ```
 
 ## 6. Submit changes (pull requests)

@@ -5,11 +5,12 @@ import numbers
 import numpy as np
 
 
-def apply_tx_impairment(x, impairment_cfg, rng):
+def apply_tx_impairment(x, impairment_cfg, rng, ctx=None):
     """Apply no impairment or generic additive complex Gaussian distortion.
 
     The generic model adds ``eta ~ CN(0, kappa**2)``. Its real and imaginary
-    components each have variance ``kappa**2 / 2``.
+    components each have variance ``kappa**2 / 2``. ``ctx`` carries the symbol
+    indices, block positions and persistent state of the current batch.
     """
     x = np.asarray(x, dtype=np.complex128)
 
