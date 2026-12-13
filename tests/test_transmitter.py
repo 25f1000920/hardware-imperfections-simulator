@@ -1,6 +1,7 @@
 import numpy as np
 import pytest
 
+from src.modulation import generate_bits, modulate
 from src.tx_impairment import apply_tx_impairment
 
 
@@ -58,6 +59,22 @@ def test_generic_distortion_variance_is_kappa_squared():
 
     measured_variance = np.mean(np.abs(output) ** 2)
     assert np.isclose(measured_variance, kappa**2, rtol=0.01)
+
+
+@pytest.mark.parametrize(
+    "modulation, bits_per_symbol", [("QPSK", 2), ("16-QAM", 4)]
+)
+def test_generic_impairment_evm_equals_kappa(modulation, bits_per_symbol):
+    num_symbols = 100_000
+    kappa = 0.1
+    rng = np.random.default_rng(2025)
+
+    bits = generate_bits(num_symbols * bits_per_symbol, rng)
+    x = modulate(bits, modulation)
+    y = apply_tx_impairment(x, {"type": "generic", "kappa": kappa}, rng)
+
+    evm = np.sqrt(np.mean(np.abs(y - x) ** 2) / np.mean(np.abs(x) ** 2))
+    assert np.isclose(evm, kappa, rtol=0.03)
 
 
 def test_non_dictionary_configuration_is_rejected():
